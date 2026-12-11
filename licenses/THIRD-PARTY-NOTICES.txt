@@ -1,0 +1,40 @@
+STREAMFORGE - EXTERNAL TOOL NOTICES
+Public beta 1.1.0-beta.1
+
+StreamForge's newly authored application/build/test code is MIT licensed.
+External tools retain their own licenses. The public StreamForge executable
+does not embed or rehost these tool binaries. It downloads exact pinned assets
+directly from their upstream hosts, checks SHA-256 hashes and invokes the tools
+as separate processes. dependencies/manifest.json records the assets and hashes.
+
+YT-DLP 2026.12.06
+The yt-dlp source project uses the Unlicense. The selected Windows standalone
+executable is PyInstaller-bundled and includes GPLv3+ code; the combined binary
+is GPLv3 or later. Included third parties have their own notices.
+Project and licensing: https://github.com/yt-dlp/yt-dlp#licensing
+Pinned source: https://github.com/yt-dlp/yt-dlp/tree/2026.12.06
+Third-party notices:
+https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/THIRD_PARTY_LICENSES.txt
+
+FFMPEG / FFPROBE 9.1 - GYAN ESSENTIALS WINDOWS BUILD
+The selected build is GPLv3 and contains separately licensed libraries.
+Release: https://github.com/GyanD/codexffmpeg/releases/tag/9.1
+Build information: https://www.gyan.dev/ffmpeg/builds/
+FFmpeg license information: https://ffmpeg.org/legal.html
+GPLv3 text: https://www.gnu.org/licenses/gpl-3.0.html
+FFmpeg source revision identified by this Gyan release:
+https://github.com/FFmpeg/FFmpeg/commit/74e4393595
+FFmpeg is a trademark of Fabrice Bellard.
+
+DENO 2.9.9
+MIT License. Copyright 2018-2026 the Deno authors.
+Included third-party components retain their own licenses.
+License: https://github.com/denoland/deno/blob/v2.9.9/LICENSE.md
+Source: https://github.com/denoland/deno/tree/v2.9.9
+
+These are attribution and source-location references, not a complete offline
+collection of corresponding source for all downloaded binaries and libraries.
+Redistributing those binaries carries separate license obligations.
+
+StreamForge is independent of YouTube and Google, without affiliation or
+endorsement. Use it for media you are authorized to save.

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="220" viewBox="0 0 960 220" role="img" aria-labelledby="title description">
+  <title id="title">StreamForge — YouTube Downloader for Windows</title>
+  <desc id="description">A teal download-arrow icon beside the StreamForge name on a dark background, marked public beta.</desc>
+  <rect width="960" height="220" rx="24" fill="#0d1523"/>
+  <circle cx="108" cy="110" r="51" fill="#3fdbbc"/>
+  <g stroke="#0d1523" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M108 82v40m-18-15 18 18 18-18M88 141h40"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="188" y="104" font-size="50" font-weight="700" fill="#ebf3f9">StreamForge</text>
+    <text x="190" y="145" font-size="24" fill="#9aaec3">YouTube Downloader for Windows</text>
+    <rect x="787" y="86" width="114" height="42" rx="21" stroke="#3fdbbc" fill="none"/>
+    <text x="844" y="114" text-anchor="middle" font-size="19" font-weight="700" fill="#3fdbbc">BETA</text>
+  </g>
+</svg>

@@ -1,0 +1,49 @@
+{
+  "bundleId": "public-1.1.0-beta.1-ytdlp2026.12.06-ffmpeg9.1-deno2.9.9",
+  "assets": [
+    {
+      "name": "yt-dlp",
+      "kind": "exe",
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp.exe",
+      "sha256": "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5",
+      "files": [
+        {
+          "archivePath": "",
+          "path": "yt-dlp.exe",
+          "sha256": "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5"
+        }
+      ]
+    },
+    {
+      "name": "FFmpeg",
+      "kind": "zip",
+      "url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
+      "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "files": [
+        {
+          "archivePath": "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe",
+          "path": "ffmpeg.exe",
+          "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07"
+        },
+        {
+          "archivePath": "ffmpeg-9.1-essentials_build/bin/ffprobe.exe",
+          "path": "ffprobe.exe",
+          "sha256": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08"
+        }
+      ]
+    },
+    {
+      "name": "Deno",
+      "kind": "zip",
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip",
+      "sha256": "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade",
+      "files": [
+        {
+          "archivePath": "deno.exe",
+          "path": "deno.exe",
+          "sha256": "0c4af03c7512cd49fb3133539a75d4df13359ea4dc60fbf0029c8303ec061b88"
+        }
+      ]
+    }
+  ]
+}

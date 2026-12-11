@@ -1,0 +1,42 @@
+name: Windows build and tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build public executable (no bundled engines)
+        shell: powershell
+        run: .\build.ps1
+      - name: Run static, bootstrap, and regression tests
+        shell: powershell
+        run: .\scripts\test.ps1
+      - name: Inspect public executable resources
+        shell: powershell
+        run: python tests/verify_package.py dist/StreamForge.exe
+      - name: Verify first-run downloads from official publishers
+        shell: powershell
+        run: .\work\public-tests\BootstrapTests.exe '--live' "$env:RUNNER_TEMP\StreamForge-first-run"
+      - name: Upload public build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StreamForge-1.1.0-beta.1-windows
+          path: |
+            dist/StreamForge.exe
+            dist/StreamForge.exe.sha256
+            dist/LICENSE
+            dist/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+          retention-days: 14
