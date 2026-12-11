@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -57,6 +59,7 @@ internal static class BootstrapTests
             RejectMissingAndDuplicateEntries();
             NoOverwriteAndCancellation();
             AtomicCache();
+            DownloadRetries();
             Console.WriteLine("PASS: " + assertions + " offline bootstrap assertions. Evidence: " + root);
             return 0;
         }
@@ -208,6 +211,75 @@ internal static class BootstrapTests
         }
     }
 
+    private static void DownloadRetries()
+    {
+        foreach (int status in new[] { 429, 500, 502, 503, 504 })
+            Check(Bundle.IsTransientDownloadFailure(new Bundle.HttpDownloadException(status)), "HTTP " + status + " is transient");
+        foreach (int status in new[] { 400, 401, 403, 404 })
+            Check(!Bundle.IsTransientDownloadFailure(new Bundle.HttpDownloadException(status)), "HTTP " + status + " is not retried");
+        Check(Bundle.IsTransientDownloadFailure(new WebException("fixture timeout", WebExceptionStatus.Timeout)), "Network timeout is transient");
+        Check(Bundle.IsTransientDownloadFailure(new IOException("fixture reset", new SocketException((int)SocketError.ConnectionReset))), "Socket reset during streaming is transient");
+        Check(!Bundle.IsTransientDownloadFailure(new WebException("fixture trust failure", WebExceptionStatus.TrustFailure)), "Certificate trust failure is not retried");
+        Check(!Bundle.IsTransientDownloadFailure(new InvalidDataException("unsafe redirect", new WebException("fixture timeout", WebExceptionStatus.Timeout))), "Manifest or redirect safety failure never retries an inner network error");
+        Check(!Bundle.IsTransientDownloadFailure(new IOException("outer wrapper", new InvalidDataException("pinned hash mismatch", new WebException("fixture timeout", WebExceptionStatus.Timeout)))), "Wrapped integrity failure is never retried");
+        Check(!Bundle.IsTransientDownloadFailure(new IOException("fixture disk failure")), "Local disk failure is not retried");
+
+        string destination = Path.Combine(root, "retry-download.tmp");
+        int attempts = 0;
+        bool clean = true;
+        Bundle.RunDownloadWithRetry("fixture", destination, delegate
+        {
+            attempts++;
+            clean &= !File.Exists(destination);
+            File.WriteAllText(destination, attempts < 3 ? "partial" : "complete");
+            if (attempts == 1) throw new Bundle.HttpDownloadException(503);
+            if (attempts == 2) throw new IOException("reset", new SocketException((int)SocketError.ConnectionReset));
+        }, null, CancellationToken.None);
+        Check(attempts == 3 && clean && File.ReadAllText(destination) == "complete", "Transient retries remove only their own partial file and complete on third attempt");
+        bool refusedExisting = false;
+        try { Bundle.RunDownloadWithRetry("fixture", destination, delegate { throw new Exception("must not run"); }, null, CancellationToken.None); }
+        catch (IOException) { refusedExisting = true; }
+        Check(refusedExisting && File.ReadAllText(destination) == "complete", "Retry wrapper preserves a pre-existing file");
+
+        destination = Path.Combine(root, "retry-exhausted.tmp");
+        attempts = 0;
+        bool exhausted = false;
+        try { Bundle.RunDownloadWithRetry("fixture", destination, delegate { attempts++; throw new Bundle.HttpDownloadException(503); }, null, CancellationToken.None); }
+        catch (Bundle.HttpDownloadException ex) { exhausted = ex.Message.Contains("HTTP 503") && ex.Message.Contains("Service Unavailable"); }
+        Check(exhausted && attempts == 3, "Transient server failure is bounded to three attempts with useful HTTP status");
+
+        destination = Path.Combine(root, "retry-integrity.tmp");
+        attempts = 0;
+        Bundle.DependencyAsset asset = FixtureManifest().assets[0];
+        string staging = MakeDirectory("retry-integrity-stage");
+        bool integrityFailed = false;
+        try
+        {
+            Bundle.RunDownloadWithRetry("fixture", destination, delegate
+            {
+                attempts++;
+                File.WriteAllText(destination, "wrong pinned bytes");
+                Bundle.InstallDownloadedAsset(destination, asset, staging, CancellationToken.None);
+            }, null, CancellationToken.None);
+        }
+        catch (InvalidDataException) { integrityFailed = true; }
+        Check(integrityFailed && attempts == 1 && Directory.GetFiles(staging).Length == 0, "Pinned SHA failure is never retried or installed");
+
+        destination = Path.Combine(root, "retry-cancel.tmp");
+        attempts = 0;
+        using (CancellationTokenSource cts = new CancellationTokenSource())
+        {
+            bool cancelled = false;
+            try
+            {
+                Bundle.RunDownloadWithRetry("fixture", destination, delegate { attempts++; throw new Bundle.HttpDownloadException(503); },
+                    new CancelProgress(cts), cts.Token);
+            }
+            catch (OperationCanceledException) { cancelled = true; }
+            Check(cancelled && attempts == 1, "Retry backoff responds immediately to cancellation");
+        }
+    }
+
     private static Bundle.DependencyManifest FixtureManifest()
     {
         return new Bundle.DependencyManifest { bundleId = "bootstrap-test-1", assets = new List<Bundle.DependencyAsset> {
@@ -244,4 +316,10 @@ internal static class BootstrapTests
     private static void Reject(Action action, string message) { bool rejected = false; try { action(); } catch (InvalidDataException) { rejected = true; } Check(rejected, message); }
     private static void Check(bool success, string message) { assertions++; if (!success) throw new InvalidOperationException(message); Console.WriteLine("PASS " + message); }
     private sealed class InlineProgress : IProgress<string> { public void Report(string message) { Console.WriteLine(message); } }
+    private sealed class CancelProgress : IProgress<string>
+    {
+        private readonly CancellationTokenSource source;
+        public CancelProgress(CancellationTokenSource source) { this.source = source; }
+        public void Report(string message) { source.Cancel(); }
+    }
 }

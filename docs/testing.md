@@ -11,7 +11,7 @@ From a Windows PowerShell terminal in the repository root:
 .\scripts\test.ps1
 ```
 
-The build uses the .NET Framework compiler. The test script compiles the C# test harnesses and exercises static validation and applicable regression checks. CI builds the application and runs static checks; it does not establish live YouTube compatibility.
+The build uses the .NET Framework compiler. The test script compiles the C# test harnesses and exercises URL/argument validation, offline dependency-bootstrap checks and failure-path regressions. The [Windows CI workflow](https://github.com/Markuss0/StreamForge/actions/workflows/ci.yml) also inspects the public executable and performs a clean first-run download of the pinned tools. It does not establish live YouTube compatibility or complete interactive GUI coverage. Read the actual workflow outcome and logs for the current result.
 
 The engine tests include URL normalization/validation and Windows argument quoting. The baseline development run passed **72 static assertions**, including HTTPS insertion and preservation of video-ID/path/query case. Read the current test output for the current assertion count and outcome.
 
@@ -35,6 +35,7 @@ Keep fixture media, generated binaries, logs and test output outside tracked sou
 | Real media engine | Earlier checks passed for video metadata, MP4 with audio/video, MP3 extraction and original-audio extraction; output streams were checked with FFprobe. |
 | Media processing | Synthetic split-stream merging was checked; a larger existing AV1/AAC stream-copy merge also succeeded. No private media or recovery artifacts are included here. |
 | Missing processing tools | Earlier regression checks confirmed early failure, preservation of existing data, no false 100% completion and creation of a diagnostic log. |
+| Hosted failure-path tests | The initial hosted Windows run passed all 31 regression assertions, including startup failure, missing output, progress completion and bounded tool-start timeout cases. |
 | Transfer cancellation | A real transfer cancelled promptly without leaving new processing-tool processes behind. |
 
 These are development observations using the media engine and pinned tool versions, not a claim that the current public app has passed a complete GUI or YouTube acceptance suite.
@@ -43,7 +44,7 @@ These are development observations using the media engine and pinned tool versio
 
 - The complete corrected cancellation/partial-file/resume sequence has not been validated end to end.
 - Interactive GUI coverage is incomplete. Some later changes were compile-checked and reviewed without a new GUI run.
-- Some fake-process regression cases were blocked by the development machine's application-control policy before the helper behavior ran.
+- The development machine's application-control policy blocked some helper processes; the same regression harness passed on the hosted Windows runner. Other device-policy configurations still need testing.
 - The public first-run download/bootstrap path is new and needs testing on additional Windows installations.
 - Automated development checks do not prove broad live YouTube compatibility. Account-restricted, unavailable or protected media may fail, and the app has no sign-in/cookie-import workflow.
 

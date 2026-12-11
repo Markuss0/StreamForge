@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -160,8 +161,107 @@ namespace StreamForge
 
         private static void DownloadAsset(DependencyAsset asset, string destination, IProgress<string> progress, CancellationToken token)
         {
-            Uri current = ValidateDownloadUri(asset.url, true);
             Stopwatch timer = Stopwatch.StartNew();
+            using (CancellationTokenSource deadline = new CancellationTokenSource(TimeSpan.FromMinutes(15)))
+            using (CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token))
+            {
+                try
+                {
+                    RunDownloadWithRetry(asset.name, destination, delegate
+                    {
+                        DownloadAssetAttempt(asset, destination, progress, linked.Token, timer);
+                    }, progress, linked.Token);
+                }
+                catch (OperationCanceledException ex)
+                {
+                    token.ThrowIfCancellationRequested();
+                    throw new IOException("The " + asset.name + " setup download exceeded its 15-minute time limit. Check your connection and try again later.", ex);
+                }
+                catch (HttpDownloadException ex)
+                {
+                    throw new IOException("Could not download " + asset.name + " from its publisher: " + ex.Message + " Try again later.", ex);
+                }
+                catch (WebException ex)
+                {
+                    token.ThrowIfCancellationRequested();
+                    throw new IOException("Could not download " + asset.name + " from its publisher (" + ex.Status.ToString() + "). Check your internet connection or try again later.", ex);
+                }
+            }
+        }
+
+        internal static void RunDownloadWithRetry(string name, string destination, Action attempt, IProgress<string> progress, CancellationToken token)
+        {
+            // Staging files are private to this operation. Never remove a pre-existing file.
+            if (File.Exists(destination)) throw new IOException("A setup download staging file already exists.");
+            for (int number = 1; number <= 3; number++)
+            {
+                token.ThrowIfCancellationRequested();
+                try { attempt(); return; }
+                catch (Exception ex)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (number == 3 || !IsTransientDownloadFailure(ex)) throw;
+                    if (File.Exists(destination)) File.Delete(destination);
+                    HttpDownloadException http = ex as HttpDownloadException;
+                    string reason = http == null ? "temporary connection failure" : http.Message;
+                    Report(progress, name + ": " + reason + " Retrying (" + (number + 1).ToString() + "/3)...");
+                    if (token.WaitHandle.WaitOne(number == 1 ? 1000 : 3000)) token.ThrowIfCancellationRequested();
+                }
+            }
+        }
+
+        internal static bool IsTransientDownloadFailure(Exception error)
+        {
+            // Integrity and policy failures must never be treated as transport failures,
+            // even if an exception happens to retain a network failure as its inner cause.
+            for (Exception current = error; current != null; current = current.InnerException)
+                if (current is InvalidDataException || current is OperationCanceledException) return false;
+            for (Exception current = error; current != null; current = current.InnerException)
+            {
+                HttpDownloadException http = current as HttpDownloadException;
+                if (http != null) return http.StatusCode == 429 || http.StatusCode == 500 || http.StatusCode == 502 || http.StatusCode == 503 || http.StatusCode == 504;
+                WebException web = current as WebException;
+                if (web != null)
+                    return web.Status == WebExceptionStatus.Timeout || web.Status == WebExceptionStatus.ConnectFailure
+                        || web.Status == WebExceptionStatus.ConnectionClosed || web.Status == WebExceptionStatus.KeepAliveFailure
+                        || web.Status == WebExceptionStatus.ReceiveFailure || web.Status == WebExceptionStatus.SendFailure
+                        || web.Status == WebExceptionStatus.NameResolutionFailure || web.Status == WebExceptionStatus.ProxyNameResolutionFailure;
+                SocketException socket = current as SocketException;
+                if (socket != null)
+                    return socket.SocketErrorCode == SocketError.ConnectionReset || socket.SocketErrorCode == SocketError.ConnectionAborted
+                        || socket.SocketErrorCode == SocketError.TimedOut || socket.SocketErrorCode == SocketError.NetworkReset
+                        || socket.SocketErrorCode == SocketError.NetworkDown || socket.SocketErrorCode == SocketError.NetworkUnreachable
+                        || socket.SocketErrorCode == SocketError.HostDown || socket.SocketErrorCode == SocketError.HostUnreachable
+                        || socket.SocketErrorCode == SocketError.ConnectionRefused;
+            }
+            return false;
+        }
+
+        internal sealed class HttpDownloadException : IOException
+        {
+            public int StatusCode { get; private set; }
+            public HttpDownloadException(int statusCode)
+                : base("HTTP " + statusCode.ToString() + " (" + DescribeHttpStatus(statusCode) + ").") { StatusCode = statusCode; }
+        }
+
+        private static string DescribeHttpStatus(int status)
+        {
+            switch (status)
+            {
+                case 429: return "Too Many Requests";
+                case 500: return "Internal Server Error";
+                case 502: return "Bad Gateway";
+                case 503: return "Service Unavailable";
+                case 504: return "Gateway Timeout";
+                case 403: return "Forbidden";
+                case 404: return "Not Found";
+                default: return ((HttpStatusCode)status).ToString();
+            }
+        }
+
+        private static void DownloadAssetAttempt(DependencyAsset asset, string destination, IProgress<string> progress, CancellationToken token, Stopwatch timer)
+        {
+            Uri current = ValidateDownloadUri(asset.url, true);
             for (int redirects = 0; redirects <= 5; redirects++)
             {
                 token.ThrowIfCancellationRequested();
@@ -188,7 +288,7 @@ namespace StreamForge
                                 current = ValidateDownloadUri(redirected.AbsoluteUri, false);
                                 continue;
                             }
-                            if (status != 200) throw new IOException("The publisher returned HTTP " + status.ToString() + " for " + asset.name + ".");
+                            if (status != 200) throw new HttpDownloadException(status);
                             if (response.ContentLength > MaximumAssetBytes) throw new InvalidDataException("The tool download exceeds its expected safety bounds.");
                             using (Stream input = response.GetResponseStream())
                             using (FileStream output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -220,8 +320,13 @@ namespace StreamForge
                     }
                     catch (WebException ex)
                     {
-                        token.ThrowIfCancellationRequested();
-                        throw new IOException("Could not download " + asset.name + " securely from its publisher (" + ex.Status.ToString() + "). Check your internet connection and Windows certificate settings, then restart the app.", ex);
+                        using (WebResponse failed = ex.Response)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            HttpWebResponse response = failed as HttpWebResponse;
+                            if (response != null) throw new HttpDownloadException((int)response.StatusCode);
+                        }
+                        throw;
                     }
                     catch (IOException) { token.ThrowIfCancellationRequested(); throw; }
                 }
