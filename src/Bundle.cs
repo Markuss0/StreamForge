@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -70,7 +71,7 @@ namespace StreamForge
                     for (int i = 0; i < dependencies.assets.Count; i++)
                     {
                         DependencyAsset asset = dependencies.assets[i];
-                        string download = Path.Combine(staging, ".download-" + i.ToString() + ".tmp");
+                        string download = Path.Combine(staging, ".download-" + i.ToString(CultureInfo.InvariantCulture) + ".tmp");
                         DownloadAsset(asset, download, progress, token);
                         InstallDownloadedAsset(download, asset, staging, token);
                         File.Delete(download);
@@ -179,7 +180,7 @@ namespace StreamForge
                 }
                 catch (HttpDownloadException ex)
                 {
-                    throw new IOException("Could not download " + asset.name + " from its publisher: " + ex.Message + " Try again later.", ex);
+                    throw new IOException("Could not download " + asset.name + " from its publisher: " + AppLanguage.ErrorMessage(ex) + " Try again later.", ex);
                 }
                 catch (WebException ex)
                 {
@@ -204,7 +205,7 @@ namespace StreamForge
                     if (File.Exists(destination)) File.Delete(destination);
                     HttpDownloadException http = ex as HttpDownloadException;
                     string reason = http == null ? "temporary connection failure" : http.Message;
-                    Report(progress, name + ": " + reason + " Retrying (" + (number + 1).ToString() + "/3)...");
+                    Report(progress, name + ": " + reason + " Retrying (" + (number + 1).ToString(CultureInfo.InvariantCulture) + "/3)...");
                     if (token.WaitHandle.WaitOne(number == 1 ? 1000 : 3000)) token.ThrowIfCancellationRequested();
                 }
             }
@@ -241,7 +242,7 @@ namespace StreamForge
         {
             public int StatusCode { get; private set; }
             public HttpDownloadException(int statusCode)
-                : base("HTTP " + statusCode.ToString() + " (" + DescribeHttpStatus(statusCode) + ").") { StatusCode = statusCode; }
+                : base("HTTP " + statusCode.ToString(CultureInfo.InvariantCulture) + " (" + DescribeHttpStatus(statusCode) + ").") { StatusCode = statusCode; }
         }
 
         private static string DescribeHttpStatus(int status)
@@ -269,7 +270,7 @@ namespace StreamForge
                 request.AllowAutoRedirect = false;
                 request.Timeout = 30000;
                 request.ReadWriteTimeout = 30000;
-                request.UserAgent = "StreamForge/1.1.0-beta.1";
+                request.UserAgent = "StreamForge/1.1.0-beta.2";
                 // TLS and certificate validation use the Windows defaults. No cookies,
                 // credentials, custom certificate callback or global installation is used.
                 using (token.Register(delegate { request.Abort(); }))
@@ -307,8 +308,8 @@ namespace StreamForge
                                     if (mib != lastReported)
                                     {
                                         lastReported = mib;
-                                        string total = response.ContentLength > 0 ? " / " + (response.ContentLength / (1024 * 1024)).ToString() : "";
-                                        Report(progress, "Downloading " + asset.name + ": " + mib.ToString() + total + " MiB");
+                                        string total = response.ContentLength > 0 ? " / " + (response.ContentLength / (1024 * 1024)).ToString(CultureInfo.InvariantCulture) : "";
+                                        Report(progress, "Downloading " + asset.name + ": " + mib.ToString(CultureInfo.InvariantCulture) + total + " MiB");
                                     }
                                 }
                             }

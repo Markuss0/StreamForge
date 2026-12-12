@@ -146,7 +146,7 @@ namespace StreamForge
             if (duration > 0 && duration < TimeSpan.MaxValue.TotalSeconds)
             {
                 TimeSpan span = TimeSpan.FromSeconds(duration);
-                durationText = span.TotalHours >= 1 ? ((int)span.TotalHours).ToString() + ":" + span.Minutes.ToString("00") + ":" + span.Seconds.ToString("00") : ((int)span.TotalMinutes).ToString() + ":" + span.Seconds.ToString("00");
+                durationText = span.TotalHours >= 1 ? ((int)span.TotalHours).ToString(CultureInfo.InvariantCulture) + ":" + span.Minutes.ToString("00", CultureInfo.InvariantCulture) + ":" + span.Seconds.ToString("00", CultureInfo.InvariantCulture) : ((int)span.TotalMinutes).ToString(CultureInfo.InvariantCulture) + ":" + span.Seconds.ToString("00", CultureInfo.InvariantCulture);
             }
             if (Text(data, "is_live") == "True") durationText = "Live stream";
             string title = Text(data, "title");
@@ -162,7 +162,7 @@ namespace StreamForge
             // A combined video is preferred before falling back to arbitrary codecs.
             // Remuxing after download makes the selected container explicit.
             string selector = "bv*" + cap + "[ext=mp4]+ba[ext=m4a]/b" + cap + "[ext=mp4]/bv*" + cap + "+ba/b" + cap;
-            return new FormatOption { Id = "mp4-" + height, Label = label, Selector = selector, AudioFormat = "", Container = "mp4" };
+            return new FormatOption { Id = "mp4-" + height.ToString(CultureInfo.InvariantCulture), Label = label, Selector = selector, AudioFormat = "", Container = "mp4" };
         }
 
         public async Task<DownloadResult> DownloadAsync(string url, FormatOption format, string directory, IProgress<EngineProgress> progress, CancellationToken token)
@@ -247,9 +247,9 @@ namespace StreamForge
                 }
                 catch (Exception ex)
                 {
-                    log.Write("Failed: " + ex.Message);
+                    log.Write("Failed: " + AppLanguage.ErrorMessage(ex));
                     if (log.Path == null) throw;
-                    InvalidOperationException error = new InvalidOperationException(ex.Message + Environment.NewLine + "Diagnostic log: " + log.Path, ex);
+                    InvalidOperationException error = new InvalidOperationException(AppLanguage.ErrorMessage(ex) + Environment.NewLine + "Diagnostic log: " + log.Path, ex);
                     error.Data["DiagnosticsPath"] = log.Path;
                     throw error;
                 }
@@ -277,7 +277,7 @@ namespace StreamForge
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException(ex.Message + " No media download was started; existing files were kept.", ex);
+                    throw new InvalidOperationException(AppLanguage.ErrorMessage(ex) + " No media download was started; existing files were kept.", ex);
                 }
                 if (result.TimedOut)
                     throw new InvalidOperationException(tool + " did not respond within 10 seconds. No media download was started; existing files were kept.");
@@ -318,6 +318,9 @@ namespace StreamForge
                     RedirectStandardOutput = true, RedirectStandardError = true,
                     StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = toolsDir
                 };
+                start.EnvironmentVariables["LANG"] = "C";
+                start.EnvironmentVariables["LC_ALL"] = "C";
+                start.EnvironmentVariables["LANGUAGE"] = "en";
                 using (Process process = new Process { StartInfo = start })
                 using (ProcessJob job = new ProcessJob())
                 {
@@ -350,7 +353,7 @@ namespace StreamForge
                             reason = executableName + " could not load. A required DLL may be missing, or the tool has an incompatible format. Restore all bundled tool files together.";
                         else if (ex.NativeErrorCode == 2 || ex.NativeErrorCode == 3)
                             reason = executableName + " could not be found in the bundled tools.";
-                        else reason = "Windows could not start " + executableName + ": " + ex.Message;
+                        else reason = "Windows could not start " + executableName + ": " + AppLanguage.ErrorMessage(ex);
                         throw new InvalidOperationException(reason + " (Win32 error " + ex.NativeErrorCode.ToString(CultureInfo.InvariantCulture) + ")", ex);
                     }
                     bool assigned = job.Assign(process);
@@ -421,7 +424,7 @@ namespace StreamForge
         {
             string detail = String.Join(Environment.NewLine, (result.Error ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Where(line => !line.StartsWith(ProgressPrefix, StringComparison.Ordinal) && !line.StartsWith(StagePrefix, StringComparison.Ordinal) && !line.StartsWith(FilePrefix, StringComparison.Ordinal)));
-            detail = SanitizeDiagnostic(detail).Trim();
+            detail = AppLanguage.NormalizeDiagnostic(SanitizeDiagnostic(detail)).Trim();
             return detail.Length <= 3500 ? detail : detail.Substring(detail.Length - 3500);
         }
 

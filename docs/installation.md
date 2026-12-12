@@ -11,7 +11,7 @@ StreamForge runs as a normal user. It does not need an administrator installer, 
 
 ## Download and setup
 
-Download `StreamForge.exe` from [the project's Releases page](https://github.com/Markuss0/StreamForge/releases), selecting **1.1.0-beta.1**. The release checksum can be compared with:
+Download `StreamForge.exe` from [the project's Releases page](https://github.com/Markuss0/StreamForge/releases), selecting **1.1.0-beta.2**. The release checksum can be compared with:
 
 ```powershell
 Get-FileHash .\StreamForge.exe -Algorithm SHA256

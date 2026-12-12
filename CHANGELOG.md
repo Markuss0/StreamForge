@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0-beta.2
+
+- Use English UI resources and formatting regardless of the Windows display or regional language.
+- Replace the system-language folder browser with an English folder picker, including navigation and folder creation.
+- Provide English text-edit context menus and English Windows error explanations.
+- Keep decimal points and time/size formatting stable, including when started under German regional settings.
+- Add language regression checks covering the UI thread, background workers, progress formatting and native errors.
+
 ## 1.1.0-beta.1
 
 First public beta of StreamForge, a native YouTube downloader for Windows.

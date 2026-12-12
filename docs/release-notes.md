@@ -1,6 +1,15 @@
-# StreamForge 1.1.0-beta.1 — YouTube Downloader
+# StreamForge 1.1.0-beta.2 — English interface update
 
-First public beta of StreamForge, a native YouTube downloader for Windows 10/11 x64.
+This beta makes StreamForge's own interface consistently English, including on Windows configured in German or another language.
+
+## Changed in beta.2
+
+- English UI resources and formatting on the main thread and background workers.
+- An app-owned English folder picker and text-edit context menus.
+- English Windows error explanations and stable decimal points in progress displays.
+- Language regression tests starting from a German regional environment.
+
+Video titles, uploader names and actual folder names retain their original text.
 
 ## Included
 

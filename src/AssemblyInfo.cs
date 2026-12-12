@@ -8,6 +8,6 @@ using System.Runtime.Versioning;
 [assembly: AssemblyCopyright("StreamForge contributors, 2026")]
 [assembly: ComVisible(false)]
 [assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
-[assembly: AssemblyInformationalVersion("1.1.0-beta.1")]
+[assembly: AssemblyFileVersion("1.1.0.1")]
+[assembly: AssemblyInformationalVersion("1.1.0-beta.2")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]

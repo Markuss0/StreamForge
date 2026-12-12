@@ -20,7 +20,7 @@ jobs:
       - name: Build public executable (no bundled engines)
         shell: powershell
         run: .\build.ps1
-      - name: Run static, bootstrap, and regression tests
+      - name: Run engine, bootstrap, and English language tests
         shell: powershell
         run: .\scripts\test.ps1
       - name: Inspect public executable resources
@@ -32,7 +32,7 @@ jobs:
       - name: Upload public build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: StreamForge-1.1.0-beta.1-windows
+          name: StreamForge-1.1.0-beta.2-windows
           path: |
             dist/StreamForge.exe
             dist/StreamForge.exe.sha256

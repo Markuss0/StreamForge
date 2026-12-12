@@ -4,13 +4,13 @@
 
 A native Windows app for saving YouTube videos as MP4 or extracting audio as MP3 or its original format. Choose a quality, add links to a queue, and follow download and conversion progress in one window.
 
-**Public beta: 1.1.0-beta.1** · Windows 10/11 x64 · .NET Framework 4.8
+**Public beta: 1.1.0-beta.2** · Windows 10/11 x64 · .NET Framework 4.8
 
 [Download the beta](https://github.com/Markuss0/StreamForge/releases) · [Installation](docs/installation.md) · [Testing and limitations](docs/testing.md) · [Deutsch](README.de.md)
 
 ## Get started
 
-1. Download `StreamForge.exe` from the **1.1.0-beta.1** release and run it.
+1. Download `StreamForge.exe` from the **1.1.0-beta.2** release and run it.
 2. Let first-time setup download and verify the required tools. This needs Internet access, about **180 MiB of downloads**, and **330 MiB of installed tools**.
 3. Paste a YouTube video link and select **Analyze link**. Links such as `youtube.com/watch?v=...` also work without typing `https://`.
 4. Choose video quality or audio format, select a save folder, then select **Add & download**.
@@ -24,6 +24,7 @@ No administrator installation, Android emulator, or Python installation is neede
 - Sequential queue with pause, resume, cancel and retry controls.
 - Download speed, readable remaining time and a separate processing stage.
 - Clear error, warning and success messages with selectable diagnostic text.
+- English interface, folder picker, edit menus and number formatting on every supported Windows display language. Video titles and folder names retain their original text.
 - Saved history, file/folder shortcuts, and removal of finished or failed history entries without deleting media files.
 
 The interface is newly authored in C# Windows Forms. [yt-dlp](https://github.com/yt-dlp/yt-dlp) handles media extraction; [FFmpeg](https://ffmpeg.org/) handles media processing; [Deno](https://deno.com/) provides the JavaScript runtime used by yt-dlp.

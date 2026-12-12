@@ -54,7 +54,7 @@ if ($withOffline) {
 }
 $icon = Join-Path $root 'src\StreamForge.ico'
 if (-not (Test-Path -LiteralPath $icon)) { & (Join-Path $root 'src\make-icon.ps1') -Destination $icon }
-$sources = @('Program.cs', 'Engine.cs', 'Bundle.cs', 'AssemblyInfo.cs') | ForEach-Object { Join-Path $root ('src\' + $_) }
+$sources = @('Program.cs', 'Engine.cs', 'Bundle.cs', 'AppLanguage.cs', 'EnglishFolderDialog.cs', 'AssemblyInfo.cs') | ForEach-Object { Join-Path $root ('src\' + $_) }
 $arguments = @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/utf8output', ('/out:' + $OutputPath), ('/win32manifest:' + (Join-Path $root 'src\app.manifest')), ('/win32icon:' + $icon), '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Core.dll', '/r:System.Web.Extensions.dll', '/r:System.Net.Http.dll', '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll') + $resources + $sources
 & $compiler $arguments
 if ($LASTEXITCODE -ne 0) { throw 'C# compilation failed.' }

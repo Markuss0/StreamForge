@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -17,12 +18,13 @@ namespace StreamForge
         [STAThread]
         private static void Main()
         {
+            AppLanguage.Initialize();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
             {
-                MessageBox.Show(e.Exception.Message, "StreamForge", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(AppLanguage.ErrorMessage(e.Exception), "StreamForge", MessageBoxButtons.OK, MessageBoxIcon.Error);
             };
             Application.Run(new MainForm());
         }
@@ -284,6 +286,7 @@ namespace StreamForge
             activityBox.ScrollBars = ScrollBars.Vertical;
             activityBox.Font = new Font("Segoe UI", 9F);
             activityBox.AccessibleName = "Download activity and error details";
+            EnglishTextMenu.Attach(activityBox);
             activitySurface.Controls.Add(activityBox, 0, 1);
             activityFrame.Controls.Add(activitySurface);
             root.Controls.Add(activityFrame, 0, 5);
@@ -392,7 +395,7 @@ namespace StreamForge
             DismissPinnedActivity();
             string url;
             try { url = Downloader.ValidateUrl(urlBox.Text); }
-            catch (Exception ex) { ShowError(ex.Message, null); urlBox.Focus(); return; }
+            catch (Exception ex) { ShowError(AppLanguage.ErrorMessage(ex), null); urlBox.Focus(); return; }
             // TextChanged invalidates old metadata, so normalize before taking
             // this inspection's generation snapshot.
             if (urlBox.Text != url) urlBox.Text = url;
@@ -517,7 +520,7 @@ namespace StreamForge
                     catch (Exception ex)
                     {
                         job.Status = "Failed";
-                        job.Error = ex.Message;
+                        job.Error = AppLanguage.ErrorMessage(ex);
                     }
                     finally
                     {
@@ -603,11 +606,8 @@ namespace StreamForge
         {
             DismissPinnedActivity();
             ShowActivity(ActivityKind.Info, "Choose a save folder for future downloads.");
-            using (FolderBrowserDialog picker = new FolderBrowserDialog())
+            using (EnglishFolderDialog picker = new EnglishFolderDialog(folderBox.Text))
             {
-                picker.Description = "Choose where StreamForge saves videos and audio";
-                picker.ShowNewFolderButton = true;
-                if (Directory.Exists(folderBox.Text)) picker.SelectedPath = folderBox.Text;
                 if (picker.ShowDialog(this) == DialogResult.OK)
                 {
                     folderBox.Text = picker.SelectedPath;
@@ -671,7 +671,7 @@ namespace StreamForge
             finally { refreshingJobs = false; }
             int completed = jobs.Count(j => j.Status == "Completed");
             int pending = jobs.Count(j => j.Status == "Queued" || j.Status == "Paused" || j == activeJob);
-            queueLabel.Text = jobs.Count == 0 ? "No downloads yet" : completed + " completed  •  " + pending + " pending";
+            queueLabel.Text = jobs.Count == 0 ? "No downloads yet" : completed.ToString(CultureInfo.InvariantCulture) + " completed  •  " + pending.ToString(CultureInfo.InvariantCulture) + " pending";
             UpdateActions();
             ShowSelectedDetails(true);
         }
@@ -693,7 +693,7 @@ namespace StreamForge
         private static string ProgressText(QueueJob job)
         {
             if (job.Status == "Completed") return "100%";
-            return job.Percent > 0 ? Math.Min(99.9, job.Percent).ToString("0.0") + "%" : "—";
+            return job.Percent > 0 ? Math.Min(99.9, job.Percent).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "—";
         }
 
         private static void StyleJobStatus(DataGridViewRow row, QueueJob job)
@@ -733,7 +733,7 @@ namespace StreamForge
                 return;
             }
             string detail = job.Status + "  •  " + job.Title + Environment.NewLine;
-            if (!String.IsNullOrEmpty(job.Error)) detail += job.Error;
+            if (!String.IsNullOrEmpty(job.Error)) detail += AppLanguage.NormalizeDiagnostic(job.Error);
             else if (job.Status == "Completed") detail += job.FilePath ?? job.Folder;
             else detail += job.Url + Environment.NewLine + "Save to: " + job.Folder;
             ActivityKind kind = ActivityKind.Info;
@@ -769,7 +769,7 @@ namespace StreamForge
             }
             catch (Exception ex)
             {
-                ShowActivity(ActivityKind.Warning, "Saved settings could not be read. Fresh settings will be used. " + ex.Message, true, true);
+                ShowActivity(ActivityKind.Warning, "Saved settings could not be read. Fresh settings will be used. " + AppLanguage.ErrorMessage(ex), true, true);
             }
         }
 
@@ -791,7 +791,7 @@ namespace StreamForge
             }
             catch (Exception ex)
             {
-                ShowActivity(ActivityKind.Warning, "Settings could not be saved: " + ex.Message, true, true);
+                ShowActivity(ActivityKind.Warning, "Settings could not be saved: " + AppLanguage.ErrorMessage(ex), true, true);
             }
         }
 
@@ -808,7 +808,7 @@ namespace StreamForge
 
         private void ShowError(string context, Exception ex)
         {
-            ShowActivity(ActivityKind.Error, context + (ex == null ? "" : Environment.NewLine + ex.Message), false, true);
+            ShowActivity(ActivityKind.Error, context + (ex == null ? "" : Environment.NewLine + AppLanguage.ErrorMessage(ex)), false, true);
         }
 
         private void DismissPinnedActivity()
@@ -870,7 +870,7 @@ namespace StreamForge
         private void ShowHelp()
         {
             MessageBox.Show(this,
-                "StreamForge 1.1.0-beta.1\nYouTube Downloader for Windows.\n\n" +
+                "StreamForge 1.1.0-beta.2\nYouTube Downloader for Windows.\n\n" +
                 "1. Paste a YouTube video link and select Analyze link.\n" +
                 "2. Choose video quality or audio format and a save folder.\n" +
                 "3. Select Add & download. Use Pause queue to stop and resume later.\n\n" +
@@ -919,6 +919,7 @@ namespace StreamForge
             box.BackColor = Field; box.ForeColor = Ink;
             box.Font = new Font("Segoe UI", 10F);
             box.AccessibleName = accessibleName;
+            EnglishTextMenu.Attach(box);
         }
 
         private static Button Button(string text, bool primary)

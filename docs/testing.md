@@ -15,6 +15,8 @@ The build uses the .NET Framework compiler. The test script compiles the C# test
 
 The engine tests include URL normalization/validation and Windows argument quoting. The baseline development run passed **72 static assertions**, including HTTPS insertion and preservation of video-ID/path/query case. Read the current test output for the current assertion count and outcome.
 
+`LanguageTests` starts from `de-DE`, initializes the app's English culture, checks UI/background-thread defaults, and verifies decimal-point progress and transfer-size displays, remaining time and English native error presentation. It does not change Windows settings or translate user media metadata.
+
 ## Integration fixtures
 
 Media integration tests require the real pinned tools. To download and verify them for local testing:
